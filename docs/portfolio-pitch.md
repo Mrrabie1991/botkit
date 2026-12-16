@@ -15,7 +15,7 @@ windows, SQLite storage with duplicate-alert protection, Docker health checks,
 and Iran-specific helpers (Jalali calendar, Persian text normalization, number to
 words, national id / card / Sheba validation). One command generates a complete,
 deployable repository with Docker, CI, tests and English + Persian documentation.
-97 automated tests, 88% coverage, mypy strict.
+100+ automated tests, 88% coverage, mypy strict.
 
 **What it means for clients:** faster delivery, the same production quality on
 every project, and bots that survive network failures and restarts without
@@ -36,7 +36,7 @@ pytest · CI/CD · mypy · Software Architecture · Persian/Jalali localization
 پیام تکراری، Health Check داکر و ابزارهای مخصوص ایران (تقویم شمسی، یکسان‌سازی متن
 فارسی، عدد به حروف، اعتبارسنجی کد ملی، کارت و شبا). با یک دستور یک پروژه‌ی کامل
 همراه با داکر، CI، تست و مستندات فارسی و انگلیسی ساخته می‌شود.
-۹۷ تست خودکار و پوشش ۸۸٪.
+بیش از ۱۰۰ تست خودکار و پوشش ۸۸٪.
 
 **برای کارفرما یعنی:** تحویل سریع‌تر، کیفیت یکسان و حرفه‌ای در همه‌ی پروژه‌ها، و
 ربات‌هایی که با قطعی اینترنت یا ری‌استارت از کار نمی‌افتند و پیام تکراری نمی‌فرستند.

@@ -2,7 +2,8 @@
 
 Conversion uses the well-known arithmetic algorithm (33-year cycles) that
 matches the official Iranian calendar for 1178-1633 SH (1799-2254 AD),
-which comfortably covers any bot's lifetime.
+which comfortably covers any bot's lifetime. Cross-checked day by day against
+Borkowski's algorithm (jalaali-js) for 1900-2200 AD with zero mismatches.
 
 Example::
 

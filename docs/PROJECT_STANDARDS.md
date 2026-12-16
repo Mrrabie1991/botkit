@@ -37,6 +37,9 @@ project-name/
 - Errors in one item never stop the loop: log, count, continue.
 - Every alert/action is idempotent (`mark_seen`), so restarts never duplicate work.
 - Secrets only from env vars; never in code, logs, tests or git history.
+- Simple bots: settings as `BOT_*` env vars. Larger configs (strategies, pipelines):
+  a YAML/TOML file in git with `${SECRET}` placeholders, loaded by
+  `botkit.config.load_config_file`, validated by a dataclass or pydantic model.
 - Dry-run / paper mode for anything that spends money or books something.
 
 ## 3. Tests

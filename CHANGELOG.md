@@ -7,7 +7,8 @@ project uses [Semantic Versioning](https://semver.org/).
 ## [0.1.0] - 2026-12-16
 
 ### Added
-- `config`: `.env` loader and typed `EnvSettings` dataclass mixin.
+- `config`: `.env` loader, typed `EnvSettings` dataclass mixin, `load_config_file`
+  (YAML/TOML/JSON) and `expand_env` for `${VAR:-default}` placeholders.
 - `logs`: console/JSON logging with automatic secret redaction and rotating files.
 - `retry`: `@retry` with exponential backoff and jitter, token-bucket `RateLimiter` (sync + async).
 - `http`: `HttpClient` / `AsyncHttpClient` with retries, `Retry-After`, rate limits and proxy.

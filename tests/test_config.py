@@ -1,3 +1,4 @@
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -9,6 +10,8 @@ from botkit.config import (
     env_bool,
     env_int,
     env_list,
+    expand_env,
+    load_config_file,
     load_dotenv,
     parse_dotenv,
 )
@@ -107,3 +110,53 @@ def test_env_settings_reports_all_missing() -> None:
 def test_env_settings_bad_value() -> None:
     with pytest.raises(ConfigError, match="APP_CHAT_ID"):
         Sample.from_env(prefix="APP_", environ={"APP_TOKEN": "x", "APP_CHAT_ID": "abc"})
+
+
+def test_expand_env_nested() -> None:
+    env = {"TOKEN": "t0k", "PORT": "8080"}
+    data = {
+        "telegram": {"token": "${TOKEN}", "chat": "${CHAT:-42}"},
+        "urls": ["http://h:${PORT}/x", 5],
+        "missing": "${NOPE}",
+    }
+    assert expand_env(data, env) == {
+        "telegram": {"token": "t0k", "chat": "42"},
+        "urls": ["http://h:8080/x", 5],
+        "missing": "",
+    }
+    with pytest.raises(ConfigError, match="NOPE"):
+        expand_env("${NOPE}", env, strict=True)
+
+
+@pytest.mark.parametrize(
+    ("name", "text"),
+    [
+        ("c.json", '{"bot": {"token": "${BK_CFG_TOKEN}", "n": 3}}'),
+        ("c.yaml", "bot:\n  token: ${BK_CFG_TOKEN}\n  n: 3\n"),
+        pytest.param(
+            "c.toml",
+            '[bot]\ntoken = "${BK_CFG_TOKEN}"\nn = 3\n',
+            marks=pytest.mark.skipif(sys.version_info < (3, 11), reason="tomllib"),
+        ),
+    ],
+)
+def test_load_config_file_formats(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str, text: str
+) -> None:
+    monkeypatch.setenv("BK_CFG_TOKEN", "secret")
+    file = tmp_path / name
+    file.write_text(text)
+    assert load_config_file(file, dotenv=None) == {"bot": {"token": "secret", "n": 3}}
+
+
+def test_load_config_file_errors(tmp_path: Path) -> None:
+    with pytest.raises(ConfigError, match="not found"):
+        load_config_file(tmp_path / "nope.yaml")
+    bad = tmp_path / "c.ini"
+    bad.write_text("x")
+    with pytest.raises(ConfigError, match="Unsupported"):
+        load_config_file(bad)
+    lst = tmp_path / "c.json"
+    lst.write_text("[1]")
+    with pytest.raises(ConfigError, match="mapping"):
+        load_config_file(lst)

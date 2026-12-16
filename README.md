@@ -22,7 +22,7 @@ one command.
 
 | Module | What it gives you |
 |---|---|
-| `botkit.config` | `.env` loading and typed settings dataclasses (`int`, `bool`, `list`, `Path`, `Optional`...) |
+| `botkit.config` | `.env` loading, typed settings dataclasses, YAML/TOML/JSON files with `${VAR:-default}` placeholders |
 | `botkit.logs` | Colored console or JSON logs, rotating files, **automatic secret redaction** |
 | `botkit.retry` | `@retry` with exponential backoff + jitter, token-bucket `RateLimiter` (sync and async) |
 | `botkit.http` | `HttpClient` / `AsyncHttpClient`: retries on 429/5xx, `Retry-After`, rate limits, proxy |
@@ -36,7 +36,7 @@ one command.
 | `botkit.health` | Heartbeat file + `botkit healthcheck` for Docker `HEALTHCHECK` |
 | `botkit new` | Scaffold a full project: README.md + README.fa.md, CLAUDE.md, Docker, CI, tests |
 
-Only two runtime dependencies: `httpx` and `tzdata`.
+Only two runtime dependencies: `httpx` and `tzdata` (PyYAML optional: `botkit[yaml]`).
 
 ## Install
 

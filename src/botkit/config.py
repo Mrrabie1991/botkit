@@ -1,7 +1,9 @@
 """Environment-based configuration.
 
 Twelve-factor style: every setting comes from environment variables, with an
-optional ``.env`` file for local development. No third-party dependency.
+optional ``.env`` file for local development. For larger configs, keep a
+YAML/TOML/JSON file in git with ``${SECRET}`` placeholders and load it with
+:func:`load_config_file`. No third-party dependency (YAML is optional).
 
 Example::
 
@@ -26,6 +28,7 @@ import dataclasses
 import json
 import os
 import re
+import sys
 import types
 import typing
 from collections.abc import Mapping
@@ -40,6 +43,8 @@ __all__ = [
     "env_int",
     "env_list",
     "env_str",
+    "expand_env",
+    "load_config_file",
     "load_dotenv",
     "parse_bool",
     "parse_dotenv",
@@ -99,6 +104,85 @@ def load_dotenv(path: str | os.PathLike[str] = ".env", *, override: bool = False
         if override or key not in os.environ:
             os.environ[key] = value
     return values
+
+
+# --------------------------------------------------------------------------- #
+# Config files with ${VAR} placeholders
+# --------------------------------------------------------------------------- #
+_PLACEHOLDER = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-(.*?))?\}")
+
+
+def expand_env(
+    value: Any, environ: Mapping[str, str] | None = None, *, strict: bool = False
+) -> Any:
+    """Recursively replace ``${VAR}`` and ``${VAR:-default}`` inside strings.
+
+    Works on nested dicts/lists, so a whole YAML/TOML/JSON config can be
+    expanded at once. Secrets stay in the environment, the file stays in git.
+    Unknown variables become ``""`` (or raise :class:`ConfigError` if ``strict``).
+    """
+    env = os.environ if environ is None else environ
+    if isinstance(value, str):
+
+        def repl(match: re.Match[str]) -> str:
+            name, default = match.group(1), match.group(2)
+            if name in env:
+                return env[name]
+            if default is not None:
+                return default
+            if strict:
+                raise ConfigError(f"Environment variable {name} is not set")
+            return ""
+
+        return _PLACEHOLDER.sub(repl, value)
+    if isinstance(value, dict):
+        return {k: expand_env(v, env, strict=strict) for k, v in value.items()}
+    if isinstance(value, list):
+        return [expand_env(v, env, strict=strict) for v in value]
+    return value
+
+
+def load_config_file(
+    path: str | os.PathLike[str],
+    *,
+    dotenv: str | os.PathLike[str] | None = ".env",
+    expand: bool = True,
+    strict: bool = False,
+) -> dict[str, Any]:
+    """Load a ``.toml``, ``.json``, ``.yaml`` or ``.yml`` file into a dict.
+
+    Loads ``dotenv`` first (if it exists), then expands ``${VAR}`` placeholders.
+    YAML needs PyYAML (``pip install "botkit[yaml]"``); TOML needs Python 3.11+.
+    Validate the result with your own dataclass or pydantic model.
+    """
+    file = Path(path)
+    if not file.is_file():
+        raise ConfigError(f"Config file not found: {file}")
+    if dotenv is not None:
+        load_dotenv(dotenv)
+    text = file.read_text(encoding="utf-8")
+    suffix = file.suffix.lower()
+    data: Any
+    if suffix == ".json":
+        data = json.loads(text)
+    elif suffix == ".toml":
+        if sys.version_info >= (3, 11):
+            import tomllib
+
+            data = tomllib.loads(text)
+        else:  # pragma: no cover
+            raise ConfigError("TOML config needs Python 3.11+")
+    elif suffix in {".yaml", ".yml"}:
+        try:
+            import yaml  # type: ignore[import-untyped, unused-ignore]
+        except ModuleNotFoundError as exc:
+            raise ConfigError('YAML config needs PyYAML: pip install "botkit[yaml]"') from exc
+        data = yaml.safe_load(text) or {}
+    else:
+        raise ConfigError(f"Unsupported config format: {suffix}")
+    if not isinstance(data, dict):
+        raise ConfigError(f"{file}: top level must be a mapping")
+    return typing.cast(dict[str, Any], expand_env(data, strict=strict) if expand else data)
 
 
 # --------------------------------------------------------------------------- #
