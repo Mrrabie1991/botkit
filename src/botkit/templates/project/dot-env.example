@@ -1,0 +1,21 @@
+# Copy to .env and fill in. Real environment variables override this file.
+
+# --- Telegram / Bale notifications (optional) ---
+BOT_TELEGRAM_TOKEN=
+BOT_TELEGRAM_CHAT_ID=
+# BOT_TELEGRAM_API_BASE=https://tapi.bale.ai
+
+# --- Main loop ---
+BOT_INTERVAL_SECONDS=60
+BOT_TIMEZONE=Asia/Tehran
+
+# --- Storage ---
+BOT_DB_PATH=data/bot.db
+BOT_HEARTBEAT_PATH=data/heartbeat
+
+# --- Network (optional, e.g. socks5://127.0.0.1:1080) ---
+# BOT_HTTP_PROXY=
+
+# --- Logging ---
+LOG_LEVEL=INFO
+LOG_JSON=false

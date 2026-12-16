@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - run: pip install -e ".[dev]"
+      - run: ruff check . && ruff format --check .
+      - run: mypy src
+      - run: pytest --cov=botkit --cov-report=term-missing
+
+  scaffold:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install .
+      - name: Generate a project and run its checks
+        run: |
+          cd "$RUNNER_TEMP"
+          botkit new ci-demo-bot --vendor --no-git
+          cd ci-demo-bot
+          pip install -e ".[dev]"
+          ruff check . && ruff format --check .
+          pytest
+          docker build -t ci-demo-bot .
